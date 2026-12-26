@@ -6,6 +6,7 @@
 import base64
 import hashlib
 import json
+import os
 import re
 import sys
 from datetime import date
@@ -13,7 +14,10 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = 'http://localhost:4174/vacaciones/'
+# To try a fork: GITHUB_REPOSITORY=someone/vacaciones for the build and for this script
+OWNER, REPO = os.environ.get('GITHUB_REPOSITORY', 'rgbarco99/vacaciones').split('/')
+AUTH = 'auth.json' if OWNER == 'rgbarco99' else f'auth-{OWNER.lower()}.json'
+BASE = f'http://localhost:4174/{REPO}/'
 PASSWORD, NEW_PASSWORD = 'quince días en agosto', 'otra contraseña distinta'
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 YEAR = date.today().year + 1  # next year: no day of it is gone yet
@@ -39,7 +43,7 @@ class FakeGitHub:
             return answer(204)
         if oRequest.headers.get('authorization') != 'Bearer github_pat_prueba':
             return answer(401, {'message': 'Bad credentials'})
-        sPath = oRequest.url.split('/repos/rgbarco99/')[1].split('?')[0]
+        sPath = oRequest.url.split(f'/repos/{OWNER}/')[1].split('?')[0]
         if '/contents/' not in sPath:
             return answer(200, {'permissions': {'push': True}, 'private': self.bPrivate and sPath.endswith('-data')})
         oFile = self.mFiles.get(sPath)
@@ -102,9 +106,9 @@ def device(oBrowser, oGitHub, **mOptions):
     oContext.route('https://raw.githubusercontent.com/**', abroad)
 
     def auth(oRoute):
-        oFile = oGitHub.mFiles.get('vacaciones/contents/public/config/auth.json')
+        oFile = oGitHub.mFiles.get(f'{REPO}/contents/public/config/{AUTH}')
         oRoute.fulfill(status=200 if oFile else 404, body=oFile['text'] if oFile else '')
-    oContext.route(re.compile(r'localhost.*/config/auth\.json'), auth)
+    oContext.route(re.compile(rf'localhost.*/config/{re.escape(AUTH)}'), auth)
     return oContext, oPage
 
 
@@ -169,7 +173,7 @@ with sync_playwright() as p:
     expect(oPage.get_by_role('alert')).to_contain_text('no es válido')
     oPage.get_by_label('Token').fill('github_pat_prueba')
     oPage.get_by_role('button', name='Empezar').click()
-    expect(oPage.get_by_role('alert')).to_contain_text('vacaciones-data es público')
+    expect(oPage.get_by_role('alert')).to_contain_text(f'{REPO}-data es público')
     assert not oGitHub.mFiles
     oGitHub.bPrivate = True
     oPage.get_by_role('button', name='Empezar').click()
@@ -190,7 +194,7 @@ with sync_playwright() as p:
     expect(day(oPage, f'{YEAR}-05-15', 'year')).to_have_class(re.compile('is-holiday'))
     expect(oPage.locator('.agenda li', has_text='San Isidro')).to_contain_text('festivo local')
     oPage.wait_for_timeout(1500)
-    sRemote = oGitHub.mFiles['vacaciones-data/contents/data/vacaciones.enc.json']['text']
+    sRemote = oGitHub.mFiles[f'{REPO}-data/contents/data/vacaciones.enc.json']['text']
     assert set(json.loads(sRemote)) == {'iv', 'data'} and 'Isidro' not in sRemote and 'days' not in sRemote
     assert PASSWORD not in json.dumps(oGitHub.mFiles) and 'github_pat' not in json.dumps(oGitHub.mFiles) and sCode not in json.dumps(oGitHub.mFiles)
 

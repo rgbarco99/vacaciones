@@ -6,6 +6,8 @@
   dispositivo y guardado en `vacaciones-data/data/vacaciones.enc.json`.
 - La llave maestra es aleatoria. `public/config/auth.json` (público) la contiene envuelta dos veces, con la contraseña y con el
   código de recuperación (PBKDF2, 600.000 vueltas), y también el token de GitHub cifrado con ella. Sin uno de los dos secretos no sirve.
+- La cuenta y el nombre del repositorio salen de `GITHUB_REPOSITORY` al compilar (`vite.config.ts`), así que un fork funciona sin tocar
+  código. Cada copia usa su propio fichero de acceso, `auth-<cuenta>.json`: empieza de cero y *Sync fork* no mezcla nada.
 - La CSP de `index.html` solo deja hablar con GitHub y con los servicios de festivos.
 - Los mensajes de los commits de datos no dicen nada: «Calendario», «Ajustes» o «Festivos».
 

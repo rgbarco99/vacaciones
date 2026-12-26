@@ -3,9 +3,12 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Served from https://rgbarco99.github.io/vacaciones/
+// GitHub Actions says which repository it is building, and Pages serves it at https://<owner>.github.io/<name>/
+const sRepository = process.env.GITHUB_REPOSITORY ?? 'rgbarco99/vacaciones'
+
 export default defineConfig({
-  base: '/vacaciones/',
+  base: `/${sRepository.split('/')[1]}/`,
+  define: { __REPOSITORY__: JSON.stringify(sRepository) },
   plugins: [
     vue(),
     VitePWA({

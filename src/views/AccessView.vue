@@ -11,6 +11,8 @@ import { loop, Spring } from '../motion/spring'
 
 const TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?name=${APP_REPO}&description=App%20de%20vacaciones&expires_in=365&contents=write`
 
+const DATA_REPO_URL = `https://github.com/new?name=${DATA_REPO}&visibility=private&description=Datos%20cifrados`
+
 const sMode = ref<'login' | 'recover'>('login')
 const oForm = reactive({ password: '', repeat: '', token: '', expires: '', code: '', remember: true, show: false })
 const bBusy = ref(false)
@@ -142,6 +144,7 @@ const downloadCode = (): void => {
         <label class="field"><span>Contraseña, {{ MIN_PASSWORD_LENGTH }} caracteres o más</span><input v-model="oForm.password" class="input" :type="sInputType" autocomplete="new-password" /></label>
         <label class="field"><span>Repítela</span><input v-model="oForm.repeat" class="input" :type="sInputType" autocomplete="new-password" /></label>
         <div class="access-steps">
+          <p>¿Aún no tienes el repositorio de datos? <a :href="DATA_REPO_URL" target="_blank" rel="noopener">Crea <code>{{ DATA_REPO }}</code></a>, privado y con «Add README» marcado.</p>
           <p><a :href="TOKEN_URL" target="_blank" rel="noopener">Crea el token en GitHub</a> con estos dos ajustes:</p>
           <ol>
             <li><b>Repository access:</b> Only select repositories, y marca <code>{{ APP_REPO }}</code> y <code>{{ DATA_REPO }}</code>.</li>
@@ -191,9 +194,9 @@ form { display: grid; gap: 18px; }
 h1 { font-size: 2.5rem; line-height: 1; }
 .access .button--main { min-height: 54px; }
 .access .button--line { background: var(--paper); }
-.access-steps { font-size: 0.9375rem; }
+.access-steps { display: grid; gap: 10px; font-size: 0.9375rem; }
 .access-steps a { font-weight: 660; }
-.access-steps ol { margin: 6px 0 0; padding-left: 20px; }
+.access-steps ol { margin: -4px 0 0; padding-left: 20px; }
 code { font: inherit; font-weight: 660; }
 .access-code { font-size: 1.25rem; font-weight: 660; line-height: 1.5; padding: 14px 16px; border-radius: 14px; background: var(--field); color: var(--field-ink); overflow-wrap: anywhere; user-select: all; }
 .access-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

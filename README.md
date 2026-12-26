@@ -8,6 +8,8 @@ la cuenta. Web estática en GitHub Pages, sin backend: los datos viven cifrados 
 - Datos: `rgbarco99/vacaciones-data` (privado)
 - Cómo está hecho: [docs/COMO-FUNCIONA.md](docs/COMO-FUNCIONA.md)
 
+**¿Quieres una para ti?** Se copia a tu cuenta sin tocar código: [docs/INSTALAR.md](docs/INSTALAR.md)
+
 ## Puesta en marcha (una sola vez)
 
 1. **Repo de datos**: `vacaciones-data`, **privado**, con un README. Si es público, la app no deja seguir.
@@ -28,6 +30,9 @@ npm run build      # comprobación de tipos + build
 # Recorrido completo en Chrome contra un GitHub y un servicio de festivos simulados (Python + Playwright)
 npx vite preview --port 4174 &
 python3 scripts/e2e.py
+
+# Lo mismo como si fuera la copia de otra persona
+export GITHUB_REPOSITORY=alguien/vacaciones   # antes del build y del recorrido
 ```
 
 ## Estructura
