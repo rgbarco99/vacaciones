@@ -53,6 +53,7 @@ const isInked = (oSlot: Slot): boolean => {
   return oSlot.cost === 1 || (oPreview?.tool === 'marker' && oSlot.day >= oPreview.from && oSlot.day <= oPreview.to)
 }
 const aEvents = computed(() => eventRuns(oProps.book, aSlots.value))
+const isRinged = (oSlot: Slot): boolean => aEvents.value.some((oRun) => oRun.single && oRun.first === oSlot.day)
 const aPenLines = computed(() => {
   if (!oProps.cell.w) return []
   const { height: fBand } = oBand.value
@@ -102,7 +103,7 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
       <template v-else>
         <span
           v-for="oSlot in aSlots" :key="oSlot.day" class="day" :data-day="oSlot.day" data-morph="paper" :style="oSlot.number === 1 ? { gridColumnStart: oSlot.column + 1 } : undefined"
-          :class="{ 'is-off': oSlot.off, 'is-holiday': oSlot.holiday, 'is-inked': isInked(oSlot), 'is-today': oSlot.day === book.today, 'is-noted': oSlot.mark?.note }"
+          :class="{ 'is-off': oSlot.off, 'is-holiday': oSlot.holiday, 'is-inked': isInked(oSlot), 'is-today': oSlot.day === book.today, 'is-ringed': oSlot.day === book.today && isRinged(oSlot), 'is-noted': oSlot.mark?.note }"
         >{{ oSlot.number }}<span v-for="iSlot in ticksOf(oSlot)" :key="iSlot" class="tick" :class="`abroad-${iSlot}`" :style="{ '--place': placeOf(iSlot) }"></span></span>
       </template>
       <svg class="ink ink--pen" :viewBox="sBox" aria-hidden="true">
@@ -139,8 +140,15 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
 .month--mini h3 button { display: block; padding: 2px 3px 4px; font-size: clamp(0.8125rem, 2.1cqw + 0.35rem, 1.1875rem); font-weight: 740; font-stretch: 80%; line-height: 1.1; }
 .month--mini .day { display: grid; place-items: center; min-width: 0; font-size: clamp(0.625rem, 1.05cqw + 0.38rem, 0.9375rem); font-weight: 520; font-stretch: 82%; line-height: 1; font-variant-numeric: tabular-nums; }
 .month--mini .day.is-holiday { font-weight: 800; }
-.month--mini .is-today { isolation: isolate; color: var(--paper); font-weight: 720; }
-.month--mini .is-today::before { content: ''; position: absolute; z-index: -1; inset: 6% 2%; border-radius: 28%; background: var(--today); }
+/* Today lets see what is under it: ink, events and other countries. The edge is what makes it easy to find */
+.month--mini .is-today { isolation: isolate; font-weight: 800; }
+.month--mini .is-today::before {
+  content: ''; position: absolute; z-index: -1; inset: 5% 4% 15%; border-radius: 28%;
+  background: color-mix(in srgb, var(--today) 20%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--today) 78%, transparent);
+}
+.month--mini .is-today.is-inked::before { background: color-mix(in srgb, var(--today) 9%, transparent); }
+/* A one-day event already draws a circle around it: two edges together would be a blot */
+.month--mini .is-today.is-ringed::before { box-shadow: none; background: color-mix(in srgb, var(--today) 28%, transparent); }
 .month--mini .is-noted::after { content: ''; position: absolute; top: 4%; right: 2%; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
 
 .tick { position: absolute; bottom: 0; left: calc(12% + 76% * var(--place)); width: 4px; height: 2px; margin-left: -2px; border-radius: 1px; background: var(--abroad-tone); }
