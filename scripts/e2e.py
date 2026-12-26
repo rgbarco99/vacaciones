@@ -308,6 +308,14 @@ with sync_playwright() as p:
     oDesk.keyboard.press('Enter')
     expect(oDesk.get_by_role('button', name='Municipio: València')).to_be_visible()
     expect(oDesk.get_by_text('8 festivos, 1 de ellos locales')).to_be_visible()
+    # Back to Madrid and again to Valencia: the holidays follow each time
+    for sTyped, sName, sHolidays in (('madri', 'Madrid', '8 festivos, 2 de ellos locales'), ('valen', 'València', '8 festivos, 1 de ellos locales')):
+        oDesk.get_by_role('button', name='Municipio: ').click()
+        oDesk.keyboard.type(sTyped)
+        expect(oDesk.get_by_role('option').first).to_contain_text(sName)
+        oDesk.keyboard.press('Enter')
+        expect(oDesk.get_by_role('button', name=f'Municipio: {sName}')).to_be_visible()
+        expect(oDesk.get_by_text(sHolidays)).to_be_visible()
     oDesk.get_by_role('combobox', name='Año').click()
     oDesk.get_by_role('option', name=str(YEAR - 1)).click()
     expect(oDesk.get_by_role('button', name='Municipio: Madrid')).to_be_visible()

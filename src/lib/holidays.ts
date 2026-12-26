@@ -45,15 +45,16 @@ export async function refreshHolidays(iYear: number, bForce = false): Promise<Ou
   const oPlace = placeIn(store.oSettings.value, iYear)
   const oKnown = store.oDoc.value.holidays[iYear]
   const bMine = oKnown?.ine === oPlace.ine
-  const sKey = `asked:${iYear}:${oPlace.ine}`
+  // Without a list at hand there is only one reason to wait: that they were not published a while ago
+  const sKey = `${bMine ? 'asked' : 'unpublished'}:${iYear}:${oPlace.ine}`
   const iWait = bMine && oKnown.complete ? 14 * DAY_MS : bMine ? DAY_MS : 6 * 3_600_000
   const iAsked = (await idbGet<number>(sKey).catch(() => 0)) ?? 0
-  if (!bForce && Date.now() - iAsked < iWait && (bMine || iAsked > 0)) return 'same'
+  if (!bForce && Date.now() - iAsked < iWait) return 'same'
   aAsking.value = [...aAsking.value, iYear]
   try {
     const vFound = await ask(iYear, oPlace)
     if (!vFound) return 'failed'
-    await idbSet(sKey, Date.now()).catch(() => undefined)
+    await idbSet(`${vFound === 'unpublished' ? vFound : 'asked'}:${iYear}:${oPlace.ine}`, Date.now()).catch(() => undefined)
     if (vFound === 'unpublished') return 'unpublished'
     // The place may have changed while it was on its way, and a poorer list never replaces a better one
     if (placeIn(store.oSettings.value, iYear).ine !== vFound.ine || (bMine && oKnown.complete && !vFound.complete) || sameHolidays(oKnown, vFound)) return 'same'
