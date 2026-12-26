@@ -73,6 +73,21 @@ def holidays(oRoute):
     oRoute.fulfill(status=200, headers=oHeaders, body=json.dumps({'year': iYear, 'holidays': [{'date': f'{iYear}-{sDay}', 'name': {'es': sName}, 'level': sLevel, 'source': {'url': 'https://www.boe.es/'}} for sDay, sName, sLevel in HOLIDAYS[sIne]]}))
 
 
+def abroad(oRoute):
+    """France and Germany in one service, India in another: this year with its states, the next one only the government."""
+    oHeaders = {'access-control-allow-origin': '*'}
+    answer = lambda oBody: oRoute.fulfill(status=200, headers=oHeaders, body=json.dumps(oBody))
+    if oFound := re.search(r'/Holidays/(\w+)/(\d+)', oRoute.request.url):
+        sCode, sYear = oFound[1], oFound[2]
+        day = lambda sDay, sName, aRegions=None: {'date': f'{sYear}-{sDay}', 'name': sName, 'countryCode': sCode, 'nationalHoliday': not aRegions, 'subdivisionCodes': aRegions, 'holidayTypes': ['Public']}
+        mLists = {'FR': [day('05-01', 'Labour Day'), day('07-14', 'Bastille Day'), day('12-25', 'Christmas Day')], 'DE': [day('01-06', 'Epiphany', ['DE-BY', 'DE-BW']), day('05-01', 'Labour Day'), day('10-03', 'German Unity Day'), day('10-31', 'Reformation Day', ['DE-HH', 'DE-HB']), day('12-25', 'Christmas Day')], 'GB': [day('08-30', 'Summer Bank Holiday', ['GB-ENG', 'GB-WLS']), day('12-25', 'Christmas Day')]}
+        return answer(mLists[sCode]) if sCode in mLists else oRoute.fulfill(status=204, headers=oHeaders)
+    oFound = re.search(r'/(\d+)/IN/(\w+)/holidays', oRoute.request.url)
+    if not oFound or (oFound[2] != 'central' and int(oFound[1]) >= YEAR):
+        return oRoute.fulfill(status=404, headers=oHeaders, body='404')
+    answer({'country': 'IN', 'data': [{'name': sName, 'date': f'{oFound[1]}-{sDay}', 'type': sType} for sDay, sName, sType in [('01-26', 'Republic Day', 'gazetted_holiday'), ('10-29', 'Diwali (Deepavali)', 'gazetted_holiday'), ('10-18', 'Karaka Chaturthi', 'restricted_holiday'), ('12-25', 'Christmas Day', 'gazetted_holiday')]]})
+
+
 def device(oBrowser, oGitHub, **mOptions):
     oContext = oBrowser.new_context(**{'viewport': {'width': 390, 'height': 844}, 'has_touch': True, 'is_mobile': True, 'locale': 'es-ES', 'service_workers': 'block', **mOptions})
     oPage = oContext.new_page()
@@ -82,6 +97,9 @@ def device(oBrowser, oGitHub, **mOptions):
     oContext.route('https://api.github.com/**', oGitHub.handle)
     oContext.route('https://festivos.io/**', holidays)
     oContext.route('https://date.nager.at/**', lambda oRoute: oRoute.abort())
+    oContext.route('https://klakhotia96.github.io/**', lambda oRoute: oRoute.abort())
+    oContext.route('https://nagerholidays.com/**', abroad)
+    oContext.route('https://raw.githubusercontent.com/**', abroad)
 
     def auth(oRoute):
         oFile = oGitHub.mFiles.get('vacaciones/contents/public/config/auth.json')
@@ -326,9 +344,59 @@ with sync_playwright() as p:
     oDesk.keyboard.press('Escape')
     expect(oDesk.locator('dialog.sheet')).to_have_count(0)
 
-    # 12. Remembered device: straight in. Then the forgotten password, with the code
+    # 12. Other countries: put on, seen, and taken away, without spending a day
+    oDesk.get_by_role('radio', name='Año').click()
+    next_year(oDesk)
+    sLeft = oDesk.locator('.counter-words .sr-only').inner_text()
+    expect(oDesk.locator('.is-current .tick')).to_have_count(0)
+    oDesk.get_by_role('button', name='Festivos de otros países').click()
+    oDesk.get_by_role('switch', name='India').check()
+    oDesk.get_by_role('switch', name='Francia').check()
+    oDesk.get_by_role('switch', name='Alemania').check()
+    expect(oDesk.locator('.panel')).to_contain_text(f'3 en {YEAR}')
+    expect(day(oDesk, f'{YEAR}-10-29', 'year').locator('.tick')).to_have_count(1)
+    expect(day(oDesk, f'{YEAR}-05-01', 'year').locator('.tick')).to_have_count(2)
+    expect(day(oDesk, f'{YEAR}-10-18', 'year').locator('.tick')).to_have_count(0)
+    expect(oDesk.locator('.agenda li', has_text='Día del Trabajo')).to_contain_text('También en Francia y Alemania')
+    expect(day(oDesk, f'{YEAR}-10-31', 'year').locator('.tick')).to_have_count(0)
+    oDesk.get_by_role('combobox', name='Región de Alemania').click()
+    oDesk.wait_for_timeout(300)
+    shot(oDesk, 'abroad-region')
+    oDesk.get_by_role('option', name='Hamburgo').click()
+    expect(day(oDesk, f'{YEAR}-10-31', 'year').locator('.tick')).to_have_count(1)
+    oDesk.get_by_role('combobox', name='Región de India').click()
+    oDesk.get_by_role('option', name='Karnataka').click()
+    expect(oDesk.locator('.panel')).to_contain_text('Los de su estado aún no están publicados')
+    oDesk.get_by_role('button', name='Añadir país').click()
+    oDesk.keyboard.type('reino')
+    shot(oDesk, 'abroad-find')
+    oDesk.keyboard.press('Enter')
+    expect(oDesk.get_by_role('switch', name='Reino Unido')).to_be_checked()
+    oDesk.wait_for_timeout(500)
+    shot(oDesk, 'abroad-panel')
+    oDesk.get_by_role('button', name='Quitar Reino Unido').click()
+    expect(oDesk.get_by_role('switch', name='Reino Unido')).to_have_count(0)
+    oDesk.mouse.click(700, 860)
+    expect(oDesk.locator('.panel')).to_be_hidden()
+    left(oDesk, sLeft)
+    oDesk.get_by_role('button', name=f'octubre de {YEAR}').click()
+    expect(oDesk.locator('.layer--month .is-current .labels')).to_contain_text('Diwali')
+    oDesk.wait_for_timeout(700)
+    shot(oDesk, 'abroad-month')
+    day(oDesk, f'{YEAR}-10-29').click()
+    oDesk.wait_for_timeout(700)
+    shot(oDesk, 'abroad-day')
+    expect(oDesk.get_by_text('Festivo en India: Diwali')).to_be_visible()
+    oDesk.wait_for_timeout(500)
+    oDesk.keyboard.press('Escape')
+    oDesk.wait_for_timeout(1200)
+
+    # 13. Remembered device: straight in. Then the forgotten password, with the code
     oDesk.reload()
     expect(oDesk.locator('.stage')).to_be_visible()
+    oDesk.get_by_role('button', name='Festivos de otros países').click()
+    expect(oDesk.get_by_role('switch', name='India')).to_be_checked()
+    expect(oDesk.get_by_role('combobox', name='Región de Alemania: Hamburgo')).to_be_visible()
     oThird, oOther = device(oBrowser, oGitHub)
     oOther.goto(BASE)
     oOther.get_by_role('button', name='He olvidado').click()

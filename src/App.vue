@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
+import AbroadPanel from './components/AbroadPanel.vue'
 import AgendaList from './components/AgendaList.vue'
 import AppIcon from './components/AppIcon.vue'
 import CalendarStage, { type Tool, type View } from './components/CalendarStage.vue'
@@ -12,10 +13,12 @@ import PenTray from './components/PenTray.vue'
 import SegmentedControl from './components/SegmentedControl.vue'
 import SettingsForm from './components/SettingsForm.vue'
 import YearSentence from './components/YearSentence.vue'
+import { abroadMarks } from './domain/abroad'
 import { costOf, monthIndex, yearOfMonth, type Book } from './domain/book'
 import { balanceOf, placeIn, sheetIn, WorkCalendar } from './domain/count'
 import { aMonths, capital, eachDay, monthOf, sayCount, sayDays, sayLong, sayRange, today, yearOf, type Day } from './domain/dates'
 import { EPOCH, HOLIDAYS_PEN, type CalendarEvent, type DayMark, type Pen } from './domain/types'
+import { abroad } from './lib/abroad'
 import { refreshHolidays } from './lib/holidays'
 import { session } from './lib/session'
 import { store } from './lib/store'
@@ -53,7 +56,9 @@ watch(sView, (sNew) => {
 
 const iYear = computed(() => yearOfMonth(iMonth.value))
 const oCalendar = computed(() => new WorkCalendar(oDoc.value))
-const oBook = computed<Book>(() => ({ doc: oDoc.value, calendar: oCalendar.value, pens: new Map(oSettings.value.pens.map((oPen) => [oPen.id, oPen])), today: sToday.value }))
+/** Of the other countries, those of the year in sight and the ones at its sides, that show while the page moves. */
+const mAbroad = computed(() => abroadMarks(abroad.aCountries.value, abroad.isShown, abroad.mSheets.value, [iYear.value - 1, iYear.value, iYear.value + 1]))
+const oBook = computed<Book>(() => ({ doc: oDoc.value, calendar: oCalendar.value, pens: new Map(oSettings.value.pens.map((oPen) => [oPen.id, oPen])), today: sToday.value, abroad: mAbroad.value }))
 const aBalances = computed(() => oSettings.value.pens.map((oPen) => balanceOf(oDoc.value, oCalendar.value, oPen, iYear.value, sToday.value)))
 const bShowsToday = computed(() => (sView.value === 'year' ? iYear.value === yearOf(sToday.value) : iMonth.value === monthIndex(sToday.value)))
 const aAsked = ref<number[]>([]) // years whose holidays have been looked for since it opened
@@ -117,6 +122,12 @@ const keepHolidays = async (): Promise<void> => {
     if (sOutcome === 'new' && !bKnown && iAsked === iNow + 1 && !bWelcome.value) notify(`Ya están los festivos de ${iAsked} en ${placeIn(oSettings.value, iAsked).name}`)
   }
 }
+let iAbroadTimer: ReturnType<typeof setTimeout> | undefined
+watch([bReady, iYear, () => JSON.stringify(oSettings.value.countries), abroad.aShown], () => {
+  clearTimeout(iAbroadTimer)
+  const iNow = yearOf(sToday.value)
+  if (bReady.value && Math.abs(iYear.value - iNow) <= 3) iAbroadTimer = setTimeout(() => void abroad.load([iYear.value]), 250)
+}, { immediate: true })
 watch([bReady, iYear, () => JSON.stringify(oSettings.value.places)], () => {
   clearTimeout(iAskTimer)
   if (bReady.value) iAskTimer = setTimeout(() => void keepHolidays(), 700)
@@ -278,6 +289,7 @@ onBeforeUnmount(() => {
       <span class="top-space"></span>
       <button v-if="oSync.loud" type="button" class="top-sync" :title="sError || undefined" :aria-label="oSync.text" @click="sStatus === 'error' ? notify(sError) : store.sync()"><AppIcon :name="oSync.icon" :size="20" /><span>{{ oSync.text }}</span></button>
       <span v-else class="sr-only" role="status">{{ oSync.text }}</span>
+      <AbroadPanel v-if="bReady" :year="iYear" :today="sToday" @notify="notify" />
       <button type="button" class="top-button top-settings press" aria-label="Ajustes" @click="oSettingsSheet?.open($event.currentTarget as HTMLElement)"><AppIcon name="settings" /></button>
     </header>
 
@@ -332,7 +344,7 @@ onBeforeUnmount(() => {
 .top { grid-area: top; display: flex; align-items: center; min-height: 46px; }
 .top-button { flex: none; width: 42px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
 .top-button:first-child { margin-left: -10px; }
-.top h1 { flex: none; min-width: 3.1ch; font-size: clamp(1.4rem, 7.4vw, 1.875rem); line-height: 1; text-align: center; white-space: nowrap; }
+.top h1 { flex: none; min-width: 3.1ch; font-size: clamp(1.25rem, 6.6vw, 1.875rem); line-height: 1; text-align: center; white-space: nowrap; }
 .top h1 small { font-size: 0.6em; font-weight: 620; color: var(--ink-soft); }
 .top-today { min-height: 34px; margin-left: 4px; padding: 0 12px; border-radius: 11px; font-size: 0.9375rem; font-weight: 640; box-shadow: inset 0 0 0 1.5px var(--box-line); }
 .top-space { flex: 1; }
@@ -356,8 +368,8 @@ onBeforeUnmount(() => {
 .toast-enter-active { transition: transform var(--time-snappy) var(--ease-snappy), opacity 160ms; }
 .toast-leave-active { transition: transform 180ms ease-in, opacity 180ms; }
 .toast-enter-from, .toast-leave-to { transform: translateY(24px); opacity: 0; }
-@media (max-width: 480px) { .top-sync span { display: none; } }
-@media (max-width: 350px) { .top-button { width: 35px; } .top-today { margin-left: 0; padding-inline: 8px; } .top-sync { padding-inline: 2px; } }
+@media (max-width: 480px) { .top-sync span { display: none; } .top-sync { padding-inline: 3px; } .top-button { width: 38px; } }
+@media (max-width: 380px) { .top-button { width: 35px; } .top-today { margin-left: 0; padding-inline: 8px; } .top-sync { padding-inline: 2px; } }
 @media (min-width: 720px) { .app { padding-inline: 24px; } .top h1 { font-size: 2.25rem; } }
 @media (min-width: 1000px) {
   .app {

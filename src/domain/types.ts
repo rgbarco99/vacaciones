@@ -1,3 +1,4 @@
+import type { Country } from './abroad'
 import type { Day } from './dates'
 
 export type Ink = 'yellow' | 'pink' | 'green' | 'orange' | 'blue' | 'violet'
@@ -71,6 +72,7 @@ export interface Settings {
   workdays: number[]
   own: OwnHoliday[]
   worked: Day[] // public holidays on which there is work all the same
+  countries: Country[] // the ones whose holidays are looked at, in the order of their colours
   updatedAt: string
 }
 
@@ -111,6 +113,7 @@ export const emptyDoc = (): DataDoc => ({
     workdays: [0, 1, 2, 3, 4],
     own: [],
     worked: [],
+    countries: ['IN', 'FR', 'DE'].map((sCode) => ({ code: sCode, region: '' })),
     updatedAt: EPOCH,
   },
 })
@@ -170,6 +173,7 @@ export function parseDoc(oRaw: Partial<DataDoc>, dNow = new Date()): DataDoc {
   const oSettings = { ...oEmpty.settings, ...oRaw.settings }
   if (!Array.isArray(oSettings.pens) || oSettings.pens[0]?.id !== HOLIDAYS_PEN) oSettings.pens = oEmpty.settings.pens
   if (!Object.keys(oSettings.places ?? {}).length) oSettings.places = oEmpty.settings.places
+  if (!Array.isArray(oSettings.countries)) oSettings.countries = oEmpty.settings.countries
   return {
     v: 1,
     days: mDays,

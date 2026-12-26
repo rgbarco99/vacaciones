@@ -40,6 +40,11 @@
   --on-ink: #191b3d;
   --ink-blend: multiply;
   --ink-pale: 0.36;
+  --abroad-a: #c45500;
+  --abroad-b: #0a8478;
+  --abroad-c: #7a35e8;
+  --abroad-d: #7d6f00;
+  --abroad-e: #a3195b;
   --pen-body: #4d67ef;
   --pen-dark: #22255c;
   --eraser: #ff9eb0;
@@ -83,6 +88,11 @@
     --ink-blend: normal;
     --ink-pale: 0.3;
     --pen-dark: #7d84d6;
+    --abroad-a: #ee8536;
+    --abroad-b: #1fb5a0;
+    --abroad-c: #b096fa;
+    --abroad-d: #b0a628;
+    --abroad-e: #e56a9e;
   }
 }
 :root[data-theme='dark'] {
@@ -113,6 +123,11 @@
   --ink-blend: normal;
   --ink-pale: 0.3;
   --pen-dark: #7d84d6;
+  --abroad-a: #ee8536;
+  --abroad-b: #1fb5a0;
+  --abroad-c: #b096fa;
+  --abroad-d: #b0a628;
+  --abroad-e: #e56a9e;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -143,6 +158,13 @@ a { color: inherit; text-underline-offset: 3px; }
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
+
+/* The countries: one colour for each place in the list */
+.abroad-0 { --abroad-tone: var(--abroad-a); }
+.abroad-1 { --abroad-tone: var(--abroad-b); }
+.abroad-2 { --abroad-tone: var(--abroad-c); }
+.abroad-3 { --abroad-tone: var(--abroad-d); }
+.abroad-4 { --abroad-tone: var(--abroad-e); }
 
 /* Narrow and heavy, as the names of the months are printed */
 .print { font-stretch: 76%; font-weight: 780; letter-spacing: -0.005em; }

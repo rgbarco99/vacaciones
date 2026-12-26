@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { agenda, type AgendaItem } from '../domain/count'
 import { addDays, aWeekdays, sayDays, sayRange, sayUntil, weekday, type Day } from '../domain/dates'
 import type { Book } from '../domain/book'
+import { groupMarks, sayCountries } from '../domain/abroad'
 import type { HolidayLevel } from '../domain/types'
 
 const oProps = defineProps<{ book: Book; year: number }>()
@@ -30,7 +31,18 @@ const say = (oItem: AgendaItem): { title: string; detail: string; tone: string }
 const aRows = computed(() => {
   const sFrom = `${oProps.year}-01-01`
   const sTo = `${oProps.year}-12-31`
-  return agenda(oProps.book.doc, oProps.book.calendar, sFrom, sTo).map((oItem, i) => ({ key: `${oItem.kind}-${oItem.from}-${i}`, from: oItem.from, to: oItem.to, dates: sayRange(oItem.from, oItem.to), kind: oItem.kind, ...say(oItem) }))
+  const aHere = agenda(oProps.book.doc, oProps.book.calendar, sFrom, sTo).map((oItem, i) => ({ key: `${oItem.kind}-${oItem.from}-${i}`, from: oItem.from, to: oItem.to, dates: sayRange(oItem.from, oItem.to), kind: oItem.kind as string, ...say(oItem) }))
+  // The same holiday in another country goes in the same row; the rest have their own
+  const aAbroad: typeof aHere = []
+  for (const [sDay, aMarks] of oProps.book.abroad) {
+    if (sDay < sFrom || sDay > sTo) continue
+    const oHere = aHere.find((oRow) => oRow.kind === 'holiday' && oRow.from === sDay)
+    for (const oGroup of groupMarks(aMarks)) {
+      if (oHere?.title === oGroup.name) oHere.detail += `. También en ${sayCountries(oGroup.marks)}`
+      else aAbroad.push({ key: `abroad-${sDay}-${oGroup.name}`, from: sDay, to: sDay, dates: sayRange(sDay, sDay), kind: 'abroad', title: oGroup.name, detail: `${aWeekdays[weekday(sDay)]}, ${sayCountries(oGroup.marks)}`, tone: 'abroad' })
+    }
+  }
+  return [...aHere, ...aAbroad].sort((oLeft, oRight) => oLeft.from.localeCompare(oRight.from))
 })
 const bThisYear = computed(() => oProps.year === Number(oProps.book.today.slice(0, 4)))
 const aNext = computed(() => (bThisYear.value ? aRows.value.filter((oRow) => oRow.to >= oProps.book.today) : aRows.value))
@@ -75,6 +87,7 @@ li button { width: 100%; display: grid; grid-template-columns: 6.75rem minmax(0,
 .agenda-dates span { position: relative; display: inline-block; padding: 0 7px; margin-left: -2px; line-height: 1.5; }
 .is-off span { background: var(--ink-tone); color: var(--on-ink); clip-path: polygon(5px 0, 100% 4%, calc(100% - 5px) 100%, 0 96%); }
 .is-holiday span { color: var(--holiday); }
+.is-abroad, .is-abroad + .agenda-title { color: var(--ink-soft); font-weight: 560; }
 .is-event span { box-shadow: inset 0 -2px 0 var(--pen-tone); padding-inline: 0; margin-inline: 5px; }
 .tone-company { --pen-tone: var(--company); }
 .tone-personal { --pen-tone: var(--personal); }

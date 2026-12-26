@@ -2,6 +2,7 @@
 /* One month. The big one is worked with: each day is a button with its words. The small one
    is one of the twelve of a year. Underneath the numbers of both goes the ink. */
 import { computed } from 'vue'
+import { groupMarks } from '../domain/abroad'
 import { aMonths, monthOf, type Day } from '../domain/dates'
 import { eventRuns, firstDay, firstNumber, labelsOf, runsOf, sayDay, slotsOf, yearOfMonth, type Book, type Slot } from '../domain/book'
 import { markerPath, ringPath, underlinePath } from '../domain/ink'
@@ -72,6 +73,13 @@ const oLine = computed(() => {
 })
 const aLabels = computed(() => (oProps.big && oProps.cell.w ? labelsOf(aSlots.value, aEvents.value, oLine.value.count, oLine.value.letters) : []))
 const oWritten = computed(() => new Set(aLabels.value.map((oLabel) => oLabel.key)))
+/** Small lines under the number: always in a year; in a month, only when the words did not fit. */
+const ticksOf = (oSlot: Slot): number[] => {
+  if (!oSlot.abroad) return []
+  const bWritten = !!oProps.big && groupMarks(oSlot.abroad).every((_, i) => oWritten.value.has(`abroad-${oSlot.day}-${i}`))
+  return bWritten ? [] : oSlot.abroad.map((oMark) => oMark.slot)
+}
+const placeOf = (iSlot: number): number => (iSlot + 0.5) / Math.max(1, oProps.book.doc.settings.countries.length)
 const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 || 1}`)
 </script>
 
@@ -89,13 +97,13 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
         <button
           v-for="oSlot in aSlots" :key="oSlot.day" type="button" class="day" :data-day="oSlot.day" data-morph="paper" :aria-label="sayDay(book, oSlot)" :tabindex="oSlot.day === active ? 0 : -1"
           :class="{ 'is-outside': oSlot.outside, 'is-off': oSlot.off, 'is-holiday': oSlot.holiday, 'is-inked': isInked(oSlot), 'is-today': oSlot.day === book.today }"
-        ><span class="day-number">{{ oSlot.number }}</span><span v-if="oSlot.mark?.note && !oWritten.has(`note-${oSlot.day}`)" class="day-fold"></span></button>
+        ><span class="day-number">{{ oSlot.number }}</span><span v-if="oSlot.mark?.note && !oWritten.has(`note-${oSlot.day}`)" class="day-fold"></span><span v-for="iSlot in ticksOf(oSlot)" :key="iSlot" class="tick" :class="`abroad-${iSlot}`" :style="{ '--place': placeOf(iSlot) }"></span></button>
       </template>
       <template v-else>
         <span
           v-for="oSlot in aSlots" :key="oSlot.day" class="day" :data-day="oSlot.day" data-morph="paper" :style="oSlot.number === 1 ? { gridColumnStart: oSlot.column + 1 } : undefined"
           :class="{ 'is-off': oSlot.off, 'is-holiday': oSlot.holiday, 'is-inked': isInked(oSlot), 'is-today': oSlot.day === book.today, 'is-noted': oSlot.mark?.note }"
-        >{{ oSlot.number }}</span>
+        >{{ oSlot.number }}<span v-for="iSlot in ticksOf(oSlot)" :key="iSlot" class="tick" :class="`abroad-${iSlot}`" :style="{ '--place': placeOf(iSlot) }"></span></span>
       </template>
       <svg class="ink ink--pen" :viewBox="sBox" aria-hidden="true">
         <path v-for="oPath in aPenLines" :key="oPath.key" pathLength="1" :class="[`is-${oPath.kind}`, { 'is-fresh': oPath.id === fresh }]" :d="oPath.path" />
@@ -104,7 +112,7 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
         <span
           v-for="oLabel in aLabels" :key="oLabel.key" :class="[`is-${oLabel.tone}`, { 'is-outside': aSlots[oLabel.row * 7 + oLabel.column].outside }]"
           :style="{ left: `${oLabel.column * cell.w}px`, width: `${oLabel.span * cell.w}px`, top: `${oLabel.row * cell.h + oLine.top + oLabel.line * oLine.height}px`, WebkitLineClamp: oLabel.lines }"
-        >{{ oLabel.text }}</span>
+        ><b v-for="oMark in oLabel.marks" :key="oMark.code" :class="`abroad-${oMark.slot}`">{{ oMark.code }}&nbsp;</b>{{ oLabel.text }}</span>
       </div>
     </div>
   </section>
@@ -135,6 +143,10 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
 .month--mini .is-today::before { content: ''; position: absolute; z-index: -1; inset: 6% 2%; border-radius: 28%; background: var(--today); }
 .month--mini .is-noted::after { content: ''; position: absolute; top: 4%; right: 2%; width: 4px; height: 4px; border-radius: 50%; background: var(--ink); }
 
+.tick { position: absolute; bottom: 0; left: calc(12% + 76% * var(--place)); width: 4px; height: 2px; margin-left: -2px; border-radius: 1px; background: var(--abroad-tone); }
+@container (min-width: 700px) { .tick { width: 7px; height: 3px; margin-left: -3.5px; } }
+.month--big .tick { bottom: 4px; width: 9px; height: 3px; margin-left: -4.5px; }
+
 .month--big { height: 100%; }
 .month--big .day { display: flex; justify-content: center; align-items: flex-start; padding-top: var(--band-top); border-top: 1px solid var(--line); }
 .month--big .day-number { display: grid; place-items: center; min-width: calc(var(--band) * 1.08); height: var(--band); font-size: calc(var(--band) * 0.76); font-weight: 640; font-stretch: 78%; line-height: 1; font-variant-numeric: tabular-nums; border-radius: calc(var(--band) * 0.27); }
@@ -147,7 +159,8 @@ const sBox = computed(() => `0 0 ${oProps.cell.w * 7 || 1} ${oProps.cell.h * 6 |
 .labels .is-holiday { color: var(--holiday); font-weight: 640; }
 .labels .is-company { color: var(--company); }
 .labels .is-personal { color: var(--personal); }
-.labels .is-note { color: var(--ink-soft); }
+.labels .is-note, .labels .is-abroad { color: var(--ink-soft); }
+.labels b { font-weight: 760; color: var(--abroad-tone); }
 .labels .is-outside { opacity: 0.45; }
 @media (hover: hover) and (pointer: fine) {
   .month--mini h3 button:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }

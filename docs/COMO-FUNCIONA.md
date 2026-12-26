@@ -6,7 +6,7 @@
   dispositivo y guardado en `vacaciones-data/data/vacaciones.enc.json`.
 - La llave maestra es aleatoria. `public/config/auth.json` (público) la contiene envuelta dos veces, con la contraseña y con el
   código de recuperación (PBKDF2, 600.000 vueltas), y también el token de GitHub cifrado con ella. Sin uno de los dos secretos no sirve.
-- La CSP de `index.html` solo deja hablar con GitHub y con los dos servicios de festivos.
+- La CSP de `index.html` solo deja hablar con GitHub y con los servicios de festivos.
 - Los mensajes de los commits de datos no dicen nada: «Calendario», «Ajustes» o «Festivos».
 
 ## Sincronización
@@ -22,6 +22,18 @@ así que funcionan sin red. Una lista completa se vuelve a mirar cada 14 días; 
 publicado se muestran los que nunca cambian (nacionales fijos y Viernes Santo).
 
 El municipio y los días de vacaciones se guardan **por el primer año en que valen**: cambiar a Valencia en 2028 no toca 2027.
+
+## Festivos de otros países
+
+`src/lib/abroad.ts`. Con los datos cifrados viaja solo qué países y regiones se han elegido (`settings.countries`, cinco como mucho).
+Las listas son iguales para todo el mundo, así que se guardan en el propio dispositivo (IndexedDB), y también si cada país está a la
+vista (localStorage). Una lista completa se vuelve a pedir a los 14 días; una incompleta, a los 2.
+
+- Nager.Date da una lista por país y dice en qué regiones se aplica cada día. Sin región elegida se muestran solo los de todo el país.
+- India tiene un fichero por estado. Mientras el de un estado no está publicado se muestran los del gobierno central. Los
+  «restricted holidays», que elige cada persona, no se muestran.
+
+Cada país tiene su color y su sitio bajo el número (`slot`), para distinguirlo también sin ver los colores.
 
 ## Cuenta de días
 

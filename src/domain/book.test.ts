@@ -5,7 +5,7 @@ import { markerPath, ringPath, underlinePath } from './ink'
 import { emptyDoc, type DataDoc } from './types'
 
 const sAt = '2027-01-01T00:00:00.000Z'
-const bookOf = (oDoc: DataDoc): Book => ({ doc: oDoc, calendar: new WorkCalendar(oDoc), pens: new Map(oDoc.settings.pens.map((oPen) => [oPen.id, oPen])), today: '2027-03-01' })
+const bookOf = (oDoc: DataDoc): Book => ({ doc: oDoc, calendar: new WorkCalendar(oDoc), pens: new Map(oDoc.settings.pens.map((oPen) => [oPen.id, oPen])), today: '2027-03-01', abroad: new Map() })
 const marked = (...aDays: string[]): DataDoc => {
   const oDoc = emptyDoc()
   for (const sDay of aDays) oDoc.days[sDay] = { date: sDay, pen: 'vacaciones', half: false, note: '', updatedAt: sAt }

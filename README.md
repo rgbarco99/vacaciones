@@ -48,4 +48,11 @@ Son datos de [festivos.io](https://festivos.io) (CC BY 4.0), que los recoge de l
 Los nombres se muestran abreviados. Si no responde, se usa [Nager.Date](https://date.nager.at), que no tiene los locales.
 Desde el dispositivo solo sale el año y el número del municipio.
 
+### Otros países
+
+El globo de arriba pone y quita los festivos de otros países, solo para verlos: nunca cuentan ni cambian tus días. Vienen de
+[Nager.Date](https://nagerholidays.com) y, los de India, de [calendar-api](https://github.com/shrinivas-sn/calendar-api) (MIT), que los
+recoge del portal de su gobierno; si falla, de [india-holidays](https://github.com/klakhotia96/india-holidays) (MIT). Los nombres de
+las regiones salen de [date-holidays](https://github.com/commenthol/date-holidays) (CC BY-SA 4.0).
+
 La tipografía es Archivo (OFL 1.1).
