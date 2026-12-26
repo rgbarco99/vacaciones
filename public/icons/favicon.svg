@@ -1,12 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <clipPath id="a"><rect width="512" height="512" rx="118"/></clipPath>
-  <g clip-path="url(#a)">
-  <path fill="#22255c" d="M0 0h512v512H0z"/>
-  <path fill="#fff" d="M140 92h232a44 44 0 0 1 44 44v250a44 44 0 0 1-44 44H140a44 44 0 0 1-44-44V136a44 44 0 0 1 44-44z"/>
-  <path fill="#e0304a" d="M140 92h232a44 44 0 0 1 44 44v36H96v-36a44 44 0 0 1 44-44z"/>
-  <path fill="#22255c" d="M164 116h30v32h-30zM318 116h30v32h-30z"/>
-  <path fill="#ffe92e" d="M66 226Q160 216 250 222T458 218L440 372Q340 380 256 374T48 382z"/>
-  <path fill="#22255c" d="M168 238h50v124h-50V288h-26v-32q22-2 26-18z"/>
-  <path fill="#22255c" fill-rule="evenodd" d="M300 238h52v72h18v32h-18v20h-48v-20h-64v-34zM304 310v-34l-22 34z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="142 142 740 740">
+  <clipPath id="corners"><rect x="142" y="142" width="740" height="740" rx="170"/></clipPath>
+  <g clip-path="url(#corners)">
+  <path fill="#22255c" d="M0 0h1024v1024H0z"/>
+  <clipPath id="sheet"><rect x="230.4" y="316.8" width="563.2" height="442.4" rx="64"/></clipPath>
+  <g clip-path="url(#sheet)">
+    <circle cx="512" cy="590" r="155" fill="#ffe92e"/>
+    <path fill="#ffe92e" d="M216 628C450 492 574 748 808 612V790H216z"/>
+    <path fill="none" stroke="#f2c80f" stroke-width="51.2" d="M216 628C450 492 574 748 808 612"/>
+  </g>
+  <g fill="none" stroke="#f4f5ff" stroke-width="51.2" stroke-linecap="round">
+    <rect x="230.4" y="316.8" width="563.2" height="442.4" rx="64"/>
+    <path d="M371.2 264.8v96.8M652.8 264.8v96.8"/>
+  </g>
   </g>
 </svg>
