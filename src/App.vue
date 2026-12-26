@@ -56,7 +56,8 @@ const oCalendar = computed(() => new WorkCalendar(oDoc.value))
 const oBook = computed<Book>(() => ({ doc: oDoc.value, calendar: oCalendar.value, pens: new Map(oSettings.value.pens.map((oPen) => [oPen.id, oPen])), today: sToday.value }))
 const aBalances = computed(() => oSettings.value.pens.map((oPen) => balanceOf(oDoc.value, oCalendar.value, oPen, iYear.value, sToday.value)))
 const bShowsToday = computed(() => (sView.value === 'year' ? iYear.value === yearOf(sToday.value) : iMonth.value === monthIndex(sToday.value)))
-const bUnpublished = computed(() => bReady.value && !sheetIn(oDoc.value, iYear.value).updatedAt)
+const aAsked = ref<number[]>([]) // years whose holidays have been looked for since it opened
+const bUnpublished = computed(() => bReady.value && aAsked.value.includes(iYear.value) && !sheetIn(oDoc.value, iYear.value).updatedAt)
 
 const oDaySheet = ref<InstanceType<typeof MorphSheet>>()
 const oEventSheet = ref<InstanceType<typeof MorphSheet>>()
@@ -106,9 +107,13 @@ const keepHolidays = async (): Promise<void> => {
   const iNow = yearOf(sToday.value)
   const iNext = monthOf(sToday.value) >= 8 ? iNow + 1 : iNow
   for (const iAsked of new Set([iYear.value, iNow, iNext])) {
-    if (iAsked < iNow - 3 || iAsked > iNow + 2) continue
+    if (iAsked < iNow - 3 || iAsked > iNow + 2) {
+      aAsked.value = [...aAsked.value, iAsked]
+      continue
+    }
     const bKnown = oDoc.value.holidays[iAsked]?.ine === placeIn(oSettings.value, iAsked).ine
     const sOutcome = await refreshHolidays(iAsked)
+    aAsked.value = [...aAsked.value, iAsked]
     if (sOutcome === 'new' && !bKnown && iAsked === iNow + 1 && !bWelcome.value) notify(`Ya están los festivos de ${iAsked} en ${placeIn(oSettings.value, iAsked).name}`)
   }
 }
@@ -292,7 +297,7 @@ onBeforeUnmount(() => {
     </main>
 
     <aside v-if="bReady" class="side">
-      <p v-if="bUnpublished" class="hint side-note">Los festivos de {{ iYear }} aún no están publicados. Salen los que nunca cambian de fecha.</p>
+      <p v-if="bUnpublished" class="hint side-note">Aún no hay lista de festivos de {{ iYear }}. De momento salen los que nunca cambian de fecha.</p>
       <AgendaList :book="oBook" :year="iYear" @go="goTo" />
     </aside>
 
@@ -365,7 +370,7 @@ onBeforeUnmount(() => {
   .top-settings { order: 1; }
   .main { padding-top: 10px; }
   .stage-place, .waiting { height: calc(100svh - 196px); min-height: 460px; }
-  .side { overflow-y: auto; margin: 0 -10px 0 0; padding: 0 10px 24px 0; scrollbar-width: thin; }
+  .side { overflow-y: auto; margin: 0 -10px 0 0; padding: 0 10px 24px 0; scrollbar-width: thin; scrollbar-color: var(--box-line) transparent; }
   .welcome { margin-bottom: 20px; }
   .tray-place { inset: auto 32px 0 calc(32px + 330px + 40px); background: none; }
   .notices { inset: auto 32px 112px calc(32px + 330px + 40px); }

@@ -20,7 +20,7 @@ const oHoliday = computed(() => {
 })
 const sWhere = computed(() => {
   const oPlace = placeIn(oProps.book.doc.settings, yearOf(oProps.day))
-  return { national: 'Festivo en toda España', regional: 'Festivo en la comunidad', local: `Festivo en ${oPlace.name}`, company: 'Fiesta de la empresa' }[oHoliday.value?.level ?? 'national']
+  return { national: 'Festivo nacional', regional: 'Festivo en la comunidad', local: `Festivo en ${oPlace.name}`, company: 'Fiesta de la empresa' }[oHoliday.value?.level ?? 'national']
 })
 const aEvents = computed(() => oProps.book.doc.events.filter((oEvent) => oProps.day >= oEvent.from && oProps.day <= oEvent.to))
 const oPen = computed(() => (oForm.pen ? oProps.book.pens.get(oForm.pen) : undefined))
