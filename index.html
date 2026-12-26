@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- The page can only talk to itself, to GitHub and to the two services of public holidays -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://api.github.com https://festivos.io https://date.nager.at; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#dde1f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1027" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Vacaciones" />
+    <meta name="description" content="Calendario cifrado de vacaciones y festivos del trabajo" />
+    <link rel="icon" type="image/svg+xml" href="/vacaciones/icons/favicon.svg" />
+    <link rel="apple-touch-icon" href="/vacaciones/icons/apple-touch-icon.png" />
+    <title>Vacaciones</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

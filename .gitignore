@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.DS_Store
+# Never commit a personal export
+vacaciones-*.json
+__pycache__/
