@@ -6,7 +6,7 @@
      demo      sample data, nothing is saved */
 
 import { computed, ref, shallowRef } from 'vue'
-import { APP_REPO, AUTH_SOURCE_PATH, AUTH_URL, DATA_REPO } from '../config'
+import { APP_REPO, AUTH_SOURCE_PATH, AUTH_URL, BRANCH, DATA_REPO, GITHUB_OWNER } from '../config'
 import {
   importMasterKey, newMasterKeyBytes, newRecoveryCode, normalizeRecoveryCode, open, seal, unwrapMasterKey, wrapMasterKey,
   type Sealed, type WrappedKey,
@@ -38,14 +38,22 @@ const bUnreachable = ref(false)
 const isAuthFile = (vValue: unknown): vValue is AuthFile =>
   typeof vValue === 'object' && vValue !== null && 'byPassword' in vValue && 'token' in vValue
 
+const readAuth = async (oResponse: Response): Promise<AuthFile | null> => {
+  const vBody: unknown = oResponse.ok ? await oResponse.json().catch(() => null) : null
+  return isAuthFile(vBody) ? vBody : null
+}
+
 async function loadAuthFile(): Promise<void> {
   let oRemote: AuthFile | null = null
   bUnreachable.value = false
   try {
-    const oResponse = await fetch(`${AUTH_URL}?t=${Date.now()}`, { cache: 'no-store' })
-    if (oResponse.ok) {
-      const vBody: unknown = await oResponse.json().catch(() => null)
-      if (isAuthFile(vBody)) oRemote = vBody
+    oRemote = await readAuth(await fetch(`${AUTH_URL}?t=${Date.now()}`, { cache: 'no-store' }))
+    if (!oRemote) {
+      // Pages may be late or badly published. The repository has the last word: only if the file
+      // is not there either has the app never been set up
+      const oResponse = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${APP_REPO}/contents/${AUTH_SOURCE_PATH}?ref=${BRANCH}`, { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } })
+      oRemote = await readAuth(oResponse)
+      bUnreachable.value = !oRemote && oResponse.status !== 404
     }
   } catch {
     bUnreachable.value = true
@@ -120,6 +128,13 @@ const checkToken = async (sToken: string): Promise<GitHubClient> => {
     The session does not open until the caller confirms the code was kept. */
 async function setup(sPassword: string, sToken: string, sTokenExpires: string | null): Promise<{ sCode: string; fnEnter: () => Promise<void> }> {
   const oNewClient = await checkToken(sToken)
+  // A second set-up would replace the key, and what was saved with the first could never be read again
+  const oExisting = await oNewClient.readFile(APP_REPO, AUTH_SOURCE_PATH)
+  if (oExisting) {
+    oAuth.value = JSON.parse(oExisting.text) as AuthFile
+    sState.value = 'locked'
+    throw new Error('Ya habías puesto una contraseña. Entra con ella.')
+  }
   const aRawKey = newMasterKeyBytes()
   const oKey = await importMasterKey(aRawKey)
   const sCode = newRecoveryCode()
